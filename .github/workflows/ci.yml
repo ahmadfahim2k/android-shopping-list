@@ -1,0 +1,42 @@
+# Continuous integration: on every push (and pull request), build the app,
+# run the unit tests and run Android Lint. A red run means something is broken.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# The workflow only needs to read the repository, so give it the minimum token permissions.
+permissions:
+  contents: read
+
+# If a newer push arrives on the same branch, cancel the older run instead of wasting minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+
+      # JDK 21 (LTS). The Android Gradle Plugin needs at least JDK 17; 21 also avoids a
+      # known Lint crash that was reported for AGP 9.3 on JDK 17.
+      # `cache: gradle` caches downloaded dependencies between runs to speed up builds.
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # A gradlew committed from Windows may lack the executable bit on Linux.
+      - name: Make the Gradle wrapper executable
+        run: chmod +x gradlew
+
+      # One Gradle invocation so the tasks share the same configuration work.
+      - name: Build debug APK, run unit tests, run lint
+        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
