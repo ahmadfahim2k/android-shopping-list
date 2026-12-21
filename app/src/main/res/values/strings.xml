@@ -26,4 +26,15 @@
     <string name="list_empty">Tap + to add your first item</string>
     <string name="list_done_label">Done (%1$d)</string>
     <string name="list_clear_done">Clear done</string>
+
+    <!-- Add / edit panel -->
+    <string name="panel_label_add">Add item</string>
+    <string name="panel_label_edit">Edit item</string>
+    <string name="panel_add">Add</string>
+    <string name="panel_save">Save</string>
+    <string name="panel_close">Close</string>
+    <string name="panel_blank">Please enter an item</string>
+    <string name="panel_already_on_list">Already on your list</string>
+    <string name="panel_moved_back">Already on your list, moved back</string>
+    <string name="item_edit_action">Edit</string>
 </resources>
