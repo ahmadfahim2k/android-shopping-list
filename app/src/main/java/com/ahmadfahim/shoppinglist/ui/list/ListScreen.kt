@@ -25,7 +25,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -70,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmadfahim.shoppinglist.R
 import com.ahmadfahim.shoppinglist.data.local.ShoppingItem
+import com.ahmadfahim.shoppinglist.ui.common.ListNameDialog
 
 // Enough room for the last row to scroll clear of the FAB (56dp tall + 16dp margin, plus a bit).
 private val FabClearance = 88.dp
@@ -94,6 +98,16 @@ fun ListRoute(viewModel: ListViewModel, onBack: () -> Unit) {
         onPanelSubmit = viewModel::onPanelSubmitted,
         onPanelDismiss = viewModel::onPanelDismissed,
         onScrollHandled = viewModel::onScrollHandled,
+        onRenameClick = viewModel::onRenameClicked,
+        onDeleteListClick = viewModel::onDeleteListClicked,
+        onItemDeleteClick = viewModel::onDeleteItemClicked,
+        onClearDoneClick = viewModel::onClearDoneClicked,
+        onRenameTextChange = viewModel::onRenameTextChanged,
+        onRenameConfirm = viewModel::onRenameConfirmed,
+        onDeleteListConfirm = viewModel::onDeleteListConfirmed,
+        onDeleteItemConfirm = viewModel::onDeleteItemConfirmed,
+        onClearDoneConfirm = viewModel::onClearDoneConfirmed,
+        onDialogDismiss = viewModel::onDialogDismissed,
     )
 }
 
@@ -110,6 +124,16 @@ fun ListScreen(
     onPanelSubmit: (String) -> Unit,
     onPanelDismiss: () -> Unit,
     onScrollHandled: () -> Unit,
+    onRenameClick: () -> Unit,
+    onDeleteListClick: () -> Unit,
+    onItemDeleteClick: (ShoppingItem) -> Unit,
+    onClearDoneClick: () -> Unit,
+    onRenameTextChange: () -> Unit,
+    onRenameConfirm: (String) -> Unit,
+    onDeleteListConfirm: () -> Unit,
+    onDeleteItemConfirm: () -> Unit,
+    onClearDoneConfirm: () -> Unit,
+    onDialogDismiss: () -> Unit,
 ) {
     val content = state as? ListUiState.Content
     val listState = rememberLazyListState()
@@ -144,7 +168,7 @@ fun ListScreen(
                         )
                     }
                 },
-                actions = { ListMenu() },
+                actions = { ListMenu(onRename = onRenameClick, onDelete = onDeleteListClick) },
             )
         },
         floatingActionButton = {
@@ -187,19 +211,20 @@ fun ListScreen(
                                 item = item,
                                 onClick = { onItemClick(item) },
                                 onLongClick = { onItemLongClick(item) },
+                                onDelete = { onItemDeleteClick(item) },
                             )
                         }
                         // The separator only exists while at least one item is ticked.
                         if (content.done.isNotEmpty()) {
                             item(key = "done-header") {
-                                // "Clear done" is connected in step 4c.
-                                DoneHeader(count = content.done.size, onClearDone = { })
+                                DoneHeader(count = content.done.size, onClearDone = onClearDoneClick)
                             }
                             items(content.done, key = { it.id }) { item ->
                                 ItemRow(
                                     item = item,
                                     onClick = { onItemClick(item) },
                                     onLongClick = { onItemLongClick(item) },
+                                    onDelete = { onItemDeleteClick(item) },
                                 )
                             }
                         }
@@ -219,6 +244,97 @@ fun ListScreen(
             }
         }
     }
+
+    if (content != null) {
+        ListDialogs(
+            content = content,
+            onRenameTextChange = onRenameTextChange,
+            onRenameConfirm = onRenameConfirm,
+            onDeleteListConfirm = onDeleteListConfirm,
+            onDeleteItemConfirm = onDeleteItemConfirm,
+            onClearDoneConfirm = onClearDoneConfirm,
+            onDismiss = onDialogDismiss,
+        )
+    }
+}
+
+/** Shows whichever pop-up box the ViewModel says is open. */
+@Composable
+private fun ListDialogs(
+    content: ListUiState.Content,
+    onRenameTextChange: () -> Unit,
+    onRenameConfirm: (String) -> Unit,
+    onDeleteListConfirm: () -> Unit,
+    onDeleteItemConfirm: () -> Unit,
+    onClearDoneConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (val dialog = content.dialog) {
+        null -> Unit
+
+        is ListDialog.Rename -> ListNameDialog(
+            title = stringResource(R.string.rename_dialog_title),
+            confirmLabel = stringResource(R.string.rename_dialog_confirm),
+            // Pre-filled with the current name.
+            initialName = content.listName,
+            error = dialog.error,
+            onNameChange = onRenameTextChange,
+            onConfirm = onRenameConfirm,
+            onDismiss = onDismiss,
+        )
+
+        ListDialog.DeleteList -> {
+            val itemCount = content.unticked.size + content.done.size
+            ConfirmDialog(
+                title = stringResource(R.string.delete_list_title),
+                message = if (itemCount == 0) {
+                    stringResource(R.string.delete_list_message_empty, content.listName)
+                } else {
+                    // "Delete 'Weekly shop' and its 12 items?" with "item" for exactly one.
+                    pluralStringResource(R.plurals.delete_list_message, itemCount, content.listName, itemCount)
+                },
+                confirmLabel = stringResource(R.string.dialog_delete),
+                onConfirm = onDeleteListConfirm,
+                onDismiss = onDismiss,
+            )
+        }
+
+        is ListDialog.DeleteItem -> ConfirmDialog(
+            title = stringResource(R.string.delete_item_title),
+            message = stringResource(R.string.delete_item_message, dialog.text),
+            confirmLabel = stringResource(R.string.dialog_delete),
+            onConfirm = onDeleteItemConfirm,
+            onDismiss = onDismiss,
+        )
+
+        ListDialog.ClearDone -> ConfirmDialog(
+            title = stringResource(R.string.clear_done_title),
+            message = pluralStringResource(R.plurals.clear_done_message, content.done.size, content.done.size),
+            confirmLabel = stringResource(R.string.dialog_clear),
+            onConfirm = onClearDoneConfirm,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+/** A plain question with a confirm button and a Cancel button. */
+@Composable
+private fun ConfirmDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(message) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.name_dialog_cancel)) }
+        },
+    )
 }
 
 /** The panel above the keyboard, used both for adding and for editing an item. */
@@ -311,9 +427,9 @@ private fun ItemPanelBar(
     }
 }
 
-/** The three-dot menu. The entries are shown now and connected in step 4c. */
+/** The three-dot menu: rename or delete the list. */
 @Composable
-private fun ListMenu() {
+private fun ListMenu(onRename: () -> Unit, onDelete: () -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     IconButton(onClick = { expanded = true }) {
         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.list_more_options))
@@ -321,47 +437,72 @@ private fun ListMenu() {
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.list_menu_rename)) },
-            onClick = { expanded = false },
+            onClick = {
+                expanded = false
+                onRename()
+            },
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.list_menu_delete)) },
-            onClick = { expanded = false },
+            onClick = {
+                expanded = false
+                onDelete()
+            },
         )
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ItemRow(item: ShoppingItem, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun ItemRow(
+    item: ShoppingItem,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // At least 48dp tall, the minimum comfortable touch target.
-            .defaultMinSize(minHeight = 48.dp)
-            .combinedClickable(
-                role = Role.Checkbox,
-                onClick = onClick,
-                // TalkBack announces this as the action for "double tap and hold".
-                onLongClickLabel = stringResource(R.string.item_edit_action),
-                onLongClick = onLongClick,
-            )
-            // Tells TalkBack whether the checkbox is ticked ("Milk, checkbox, not checked").
-            .semantics { toggleableState = ToggleableState(item.done) }
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Display only (onCheckedChange = null): the row above handles the tap.
-        Checkbox(checked = item.done, onCheckedChange = null)
-        Spacer(Modifier.width(16.dp))
-        Text(
-            text = item.text,
-            // No maxLines: long item text wraps onto more lines.
-            style = MaterialTheme.typography.bodyLarge,
-            textDecoration = if (item.done) TextDecoration.LineThrough else null,
+        // The tickable part. The bin is outside it, so tapping the bin never ticks the item.
+        Row(
             modifier = Modifier
                 .weight(1f)
-                .alpha(if (item.done) 0.6f else 1f),
-        )
+                // At least 48dp tall, the minimum comfortable touch target.
+                .defaultMinSize(minHeight = 48.dp)
+                .combinedClickable(
+                    role = Role.Checkbox,
+                    onClick = onClick,
+                    // TalkBack announces this as the action for "double tap and hold".
+                    onLongClickLabel = stringResource(R.string.item_edit_action),
+                    onLongClick = onLongClick,
+                )
+                // Tells TalkBack whether the checkbox is ticked ("Milk, checkbox, not checked").
+                .semantics { toggleableState = ToggleableState(item.done) }
+                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Display only (onCheckedChange = null): the row above handles the tap.
+            Checkbox(checked = item.done, onCheckedChange = null)
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = item.text,
+                // No maxLines: long item text wraps onto more lines.
+                style = MaterialTheme.typography.bodyLarge,
+                textDecoration = if (item.done) TextDecoration.LineThrough else null,
+                modifier = Modifier
+                    .weight(1f)
+                    .alpha(if (item.done) 0.6f else 1f),
+            )
+        }
+        // IconButton is 48dp square. The spoken label names the item so TalkBack users know
+        // which bin they are on.
+        IconButton(onClick = onDelete) {
+            Icon(
+                Icons.Filled.Delete,
+                contentDescription = stringResource(R.string.item_delete_description, item.text),
+            )
+        }
     }
 }
 

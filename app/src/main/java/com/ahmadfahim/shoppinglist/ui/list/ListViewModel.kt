@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ahmadfahim.shoppinglist.data.AddItemResult
 import com.ahmadfahim.shoppinglist.data.EditItemResult
+import com.ahmadfahim.shoppinglist.data.SaveListResult
 import com.ahmadfahim.shoppinglist.data.ShoppingRepository
 import com.ahmadfahim.shoppinglist.data.local.ShoppingItem
+import com.ahmadfahim.shoppinglist.ui.common.NameError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,19 @@ sealed interface ItemPanel {
 /** A short message shown in the panel after the repository refuses or adjusts something. */
 enum class PanelMessage { Blank, AlreadyOnList, MovedBack }
 
+/** The pop-up boxes of this screen. At most one is open at a time. Null in the state means none. */
+sealed interface ListDialog {
+    /** The rename box. [error] is the repository's last refusal, if any. */
+    data class Rename(val error: NameError? = null) : ListDialog
+
+    data object DeleteList : ListDialog
+
+    /** [text] is kept so the question can name the item even if it changes behind the box. */
+    data class DeleteItem(val itemId: Long, val text: String) : ListDialog
+
+    data object ClearDone : ListDialog
+}
+
 /** What the list screen can be showing. A sealed type makes the screen handle every case. */
 sealed interface ListUiState {
     data object Loading : ListUiState
@@ -42,6 +57,7 @@ sealed interface ListUiState {
         val inputResetKey: Int = 0,
         /** True after an add, so the screen scrolls up to show the new item. Cleared once handled. */
         val scrollToTop: Boolean = false,
+        val dialog: ListDialog? = null,
     ) : ListUiState
 }
 
@@ -51,6 +67,7 @@ private data class LocalState(
     val message: PanelMessage? = null,
     val inputResetKey: Int = 0,
     val scrollToTop: Boolean = false,
+    val dialog: ListDialog? = null,
 )
 
 /**
@@ -82,6 +99,7 @@ class ListViewModel(
                 message = localState.message,
                 inputResetKey = localState.inputResetKey,
                 scrollToTop = localState.scrollToTop,
+                dialog = localState.dialog,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListUiState.Loading)
@@ -141,6 +159,81 @@ class ListViewModel(
                     EditItemResult.Duplicate -> showMessage(PanelMessage.AlreadyOnList)
                 }
             }
+        }
+    }
+
+    // ---- Rename list, delete list, delete item, clear done ----
+
+    fun onRenameClicked() {
+        // Close the item panel first so only one thing asks for the user's attention.
+        local.update { it.copy(panel = null, message = null, dialog = ListDialog.Rename()) }
+    }
+
+    fun onDeleteListClicked() {
+        local.update { it.copy(panel = null, message = null, dialog = ListDialog.DeleteList) }
+    }
+
+    fun onDeleteItemClicked(item: ShoppingItem) {
+        local.update { it.copy(dialog = ListDialog.DeleteItem(item.id, item.text)) }
+    }
+
+    fun onClearDoneClicked() {
+        local.update { it.copy(dialog = ListDialog.ClearDone) }
+    }
+
+    fun onDialogDismissed() {
+        local.update { it.copy(dialog = null) }
+    }
+
+    /** The user typed in the rename box, so the old error no longer applies. */
+    fun onRenameTextChanged() {
+        local.update { state ->
+            val dialog = state.dialog
+            if (dialog is ListDialog.Rename) state.copy(dialog = dialog.copy(error = null)) else state
+        }
+    }
+
+    fun onRenameConfirmed(name: String) {
+        viewModelScope.launch {
+            // The repository checks blank / too long / duplicate, and ignores this list itself
+            // when looking for duplicates, so changing only the capitals is allowed.
+            when (repository.renameList(listId, name)) {
+                is SaveListResult.Saved, SaveListResult.NotFound -> onDialogDismissed()
+                SaveListResult.Blank -> showRenameError(NameError.Blank)
+                SaveListResult.TooLong -> showRenameError(NameError.TooLong)
+                SaveListResult.Duplicate -> showRenameError(NameError.Duplicate)
+            }
+        }
+    }
+
+    fun onDeleteListConfirmed() {
+        viewModelScope.launch {
+            // Deleting the list also deletes its items (the database does that). Once it is gone,
+            // observeList emits null, uiState becomes Gone, and the screen goes back by itself.
+            repository.deleteList(listId)
+            onDialogDismissed()
+        }
+    }
+
+    fun onDeleteItemConfirmed() {
+        val dialog = local.value.dialog as? ListDialog.DeleteItem ?: return
+        viewModelScope.launch {
+            repository.deleteItem(dialog.itemId)
+            onDialogDismissed()
+        }
+    }
+
+    fun onClearDoneConfirmed() {
+        viewModelScope.launch {
+            repository.clearDone(listId)
+            onDialogDismissed()
+        }
+    }
+
+    private fun showRenameError(error: NameError) {
+        local.update { state ->
+            val dialog = state.dialog
+            if (dialog is ListDialog.Rename) state.copy(dialog = dialog.copy(error = error)) else state
         }
     }
 
