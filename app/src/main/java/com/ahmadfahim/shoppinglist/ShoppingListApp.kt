@@ -7,5 +7,6 @@ import android.app.Application
  * Activities are recreated on rotation; this is not, so it is the right owner for [AppContainer].
  */
 class ShoppingListApp : Application() {
-    val container: AppContainer by lazy { AppContainer(this) }
+    // `lazy`: the database is only set up the first time something asks for it.
+    val container: AppContainer by lazy { AppContainer.create(this) }
 }
