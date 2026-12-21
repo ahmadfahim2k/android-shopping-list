@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">Shopping List</string>
+
+    <!-- Home screen -->
+    <string name="home_new_list">New list</string>
+    <string name="home_empty">Tap + to create your first list</string>
+    <string name="home_to_buy">%1$d to buy</string>
+    <string name="home_all_done">All done</string>
+    <string name="home_no_items">No items</string>
+
+    <!-- Name box (used for creating a list now, and renaming in a later step) -->
+    <string name="name_dialog_new_title">New list</string>
+    <string name="name_dialog_label">List name</string>
+    <string name="name_dialog_create">Create</string>
+    <string name="name_dialog_cancel">Cancel</string>
+    <string name="name_error_blank">Please enter a name</string>
+    <string name="name_error_too_long">Names can be at most %1$d characters</string>
+    <string name="name_error_duplicate">You already have a list with that name</string>
 </resources>
