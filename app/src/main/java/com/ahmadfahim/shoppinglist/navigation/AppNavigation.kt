@@ -6,11 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -22,6 +18,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.ahmadfahim.shoppinglist.AppContainer
 import com.ahmadfahim.shoppinglist.ui.home.HomeRoute
 import com.ahmadfahim.shoppinglist.ui.home.HomeViewModel
+import com.ahmadfahim.shoppinglist.ui.list.ListRoute
+import com.ahmadfahim.shoppinglist.ui.list.ListViewModel
 
 private const val TransitionMillis = 200
 
@@ -31,9 +29,14 @@ fun AppNavigation(container: AppContainer) {
     // rememberNavBackStack also saves it across process death (hence the @Serializable keys).
     val backStack = rememberNavBackStack(Home)
 
+    // Never pop the last screen: an empty back stack has nothing to show. This also protects
+    // against two "go back" requests arriving together (e.g. the user presses back just as
+    // a list is deleted).
+    val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeLastOrNull() }
+
     NavDisplay(
         backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
+        onBack = goBack,
         entryDecorators = listOf(
             // Keeps each screen's remembered UI state (e.g. scroll position) while it is on the stack.
             rememberSaveableStateHolderNavEntryDecorator(),
@@ -68,10 +71,13 @@ fun AppNavigation(container: AppContainer) {
                 )
             }
             entry<ListDetail> { key ->
-                // Temporary placeholder until step 4. Scaffold keeps it clear of the system bars.
-                Scaffold { innerPadding ->
-                    Text("List ${key.listId}", modifier = Modifier.padding(innerPadding))
-                }
+                // Each list gets its own ViewModel, built with that list's id from the key.
+                val viewModel = viewModel<ListViewModel>(
+                    factory = viewModelFactory {
+                        initializer { ListViewModel(container.repository, key.listId) }
+                    },
+                )
+                ListRoute(viewModel = viewModel, onBack = goBack)
             }
         },
     )

@@ -16,4 +16,14 @@
     <string name="name_error_blank">Please enter a name</string>
     <string name="name_error_too_long">Names can be at most %1$d characters</string>
     <string name="name_error_duplicate">You already have a list with that name</string>
+
+    <!-- List screen -->
+    <string name="list_back">Back</string>
+    <string name="list_more_options">More options</string>
+    <string name="list_menu_rename">Rename list</string>
+    <string name="list_menu_delete">Delete list</string>
+    <string name="list_add_item">Add item</string>
+    <string name="list_empty">Tap + to add your first item</string>
+    <string name="list_done_label">Done (%1$d)</string>
+    <string name="list_clear_done">Clear done</string>
 </resources>
