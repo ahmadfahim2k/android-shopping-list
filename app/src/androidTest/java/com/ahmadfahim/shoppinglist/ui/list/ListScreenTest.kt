@@ -1,9 +1,12 @@
 package com.ahmadfahim.shoppinglist.ui.list
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -113,6 +116,16 @@ class ListScreenTest {
 
         composeRule.onNodeWithText("Done (2)").assertIsDisplayed()
         composeRule.onNodeWithText("Clear done").assertIsDisplayed().assertHasClickAction()
+    }
+
+    @Test
+    fun doneHeader_isExposedAsAHeading() {
+        show(content(done = listOf(item(1, "Eggs", done = true))))
+
+        // The top bar title is a heading too, so look at this one node by its text.
+        composeRule.onNodeWithText("Done (1)")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     }
 
     @Test

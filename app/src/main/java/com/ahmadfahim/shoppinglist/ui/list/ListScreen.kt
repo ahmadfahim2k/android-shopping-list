@@ -52,13 +52,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -490,9 +490,14 @@ private fun ItemRow(
                 // No maxLines: long item text wraps onto more lines.
                 style = MaterialTheme.typography.bodyLarge,
                 textDecoration = if (item.done) TextDecoration.LineThrough else null,
-                modifier = Modifier
-                    .weight(1f)
-                    .alpha(if (item.done) 0.6f else 1f),
+                // Ticked text uses the theme's secondary text colour instead of a 60% fade:
+                // the fade measured 4.42:1 in Accessibility Scanner, just under WCAG AA (4.5:1).
+                color = if (item.done) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                modifier = Modifier.weight(1f),
             )
         }
         // IconButton is 48dp square. The spoken label names the item so TalkBack users know
@@ -519,6 +524,8 @@ private fun DoneHeader(count: Int, onClearDone: () -> Unit) {
                 text = stringResource(R.string.list_done_label, count),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // Lets TalkBack users jump straight to this section.
+                modifier = Modifier.semantics { heading() },
             )
             TextButton(onClick = onClearDone) {
                 Text(stringResource(R.string.list_clear_done))
