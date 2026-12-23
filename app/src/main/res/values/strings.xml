@@ -57,4 +57,6 @@
     </plurals>
     <string name="dialog_delete">Delete</string>
     <string name="dialog_clear">Clear</string>
+    <!-- The number in front of an unticked item, e.g. "1." -->
+    <string name="item_number">%1$d.</string>
 </resources>

@@ -159,6 +159,22 @@ class ListScreenTest {
     }
 
     @Test
+    fun unticked_areNumberedFromOne_andTickedItemsAreNot() {
+        show(
+            content(
+                unticked = listOf(item(1, "Cheddar"), item(2, "Milk"), item(3, "Eggs")),
+                done = listOf(item(4, "Bread", done = true)),
+            ),
+        )
+
+        composeRule.onNodeWithText("1.").assertIsDisplayed()
+        composeRule.onNodeWithText("2.").assertIsDisplayed()
+        composeRule.onNodeWithText("3.").assertIsDisplayed()
+        // The ticked item gets a check mark, not a number.
+        composeRule.onNodeWithText("4.").assertDoesNotExist()
+    }
+
+    @Test
     fun tappingAnItem_reportsThatItem() {
         var tapped: ShoppingItem? = null
         show(
@@ -192,7 +208,7 @@ class ListScreenTest {
         var deleted: ShoppingItem? = null
         var tapped: ShoppingItem? = null
         show(
-            content(unticked = listOf(item(1, "Milk"), item(2, "Eggs"))),
+            content(done = listOf(item(1, "Milk", done = true), item(2, "Eggs", done = true))),
             onItemClick = { tapped = it },
             onItemDeleteClick = { deleted = it },
         )
@@ -201,6 +217,14 @@ class ListScreenTest {
 
         assertEquals(2L, deleted?.id)
         assertNull(tapped)
+    }
+
+    @Test
+    fun onlyTickedItems_haveABin() {
+        show(content(unticked = listOf(item(1, "Milk")), done = listOf(item(2, "Eggs", done = true))))
+
+        composeRule.onNodeWithContentDescription("Delete Eggs").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Delete Milk").assertDoesNotExist()
     }
 
     // ---- the add button and the panel --------------------------------------------

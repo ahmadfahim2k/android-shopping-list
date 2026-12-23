@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,17 +19,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -206,9 +208,11 @@ fun ListScreen(
                             bottom = if (content.panel == null) FabClearance else 8.dp,
                         ),
                     ) {
-                        items(content.unticked, key = { it.id }) { item ->
+                        itemsIndexed(content.unticked, key = { _, item -> item.id }) { index, item ->
                             ItemRow(
                                 item = item,
+                                // Unticked items are numbered 1, 2, 3 ... from the top.
+                                number = index + 1,
                                 onClick = { onItemClick(item) },
                                 onLongClick = { onItemLongClick(item) },
                                 onDelete = { onItemDeleteClick(item) },
@@ -222,6 +226,7 @@ fun ListScreen(
                             items(content.done, key = { it.id }) { item ->
                                 ItemRow(
                                     item = item,
+                                    number = null,
                                     onClick = { onItemClick(item) },
                                     onLongClick = { onItemLongClick(item) },
                                     onDelete = { onItemDeleteClick(item) },
@@ -456,6 +461,8 @@ private fun ListMenu(onRename: () -> Unit, onDelete: () -> Unit) {
 @Composable
 private fun ItemRow(
     item: ShoppingItem,
+    // The item's place in the unticked list (1, 2, 3 ...), or null for a ticked item.
+    number: Int?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDelete: () -> Unit,
@@ -482,9 +489,26 @@ private fun ItemRow(
                 .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Display only (onCheckedChange = null): the row above handles the tap.
-            Checkbox(checked = item.done, onCheckedChange = null)
-            Spacer(Modifier.width(16.dp))
+            // Leading marker: the item's number while unticked, a check mark once ticked.
+            // Both sit in a box of the same minimum width so the text lines up on every row.
+            // The state is still spoken as "checkbox, checked / not checked" by the row's
+            // semantics above, so the check mark itself needs no description.
+            Box(modifier = Modifier.widthIn(min = 28.dp), contentAlignment = Alignment.CenterStart) {
+                if (number != null) {
+                    Text(
+                        text = stringResource(R.string.item_number, number),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Icon(
+                        Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
             Text(
                 text = item.text,
                 // No maxLines: long item text wraps onto more lines.
@@ -500,13 +524,21 @@ private fun ItemRow(
                 modifier = Modifier.weight(1f),
             )
         }
-        // IconButton is 48dp square. The spoken label names the item so TalkBack users know
-        // which bin they are on.
-        IconButton(onClick = onDelete) {
-            Icon(
-                Icons.Filled.Delete,
-                contentDescription = stringResource(R.string.item_delete_description, item.text),
-            )
+        if (item.done) {
+            // Only ticked items have a bin: unticked rows stay clean. To delete an unticked
+            // item you tick it first. IconButton is 48dp square, and the spoken label names
+            // the item so TalkBack users know which bin they are on. The quieter tint keeps
+            // the icon from competing with the item text.
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.item_delete_description, item.text),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            // Keeps the same right-hand margin that the bin gives ticked rows.
+            Spacer(Modifier.width(16.dp))
         }
     }
 }
