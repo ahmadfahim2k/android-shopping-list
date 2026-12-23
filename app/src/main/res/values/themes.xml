@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.ShoppingList" parent="android:Theme.Material.Light.NoActionBar" />
+    <!--
+        This theme is what Android shows for the split second before Compose draws anything.
+        Light version here; values-night/themes.xml has the dark one with the same name, and
+        Android picks the one that matches the phone's setting. The window colour matches the
+        app's own background (see colors.xml), so there is no white flash on a dark phone.
+    -->
+    <style name="Theme.ShoppingList" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>
