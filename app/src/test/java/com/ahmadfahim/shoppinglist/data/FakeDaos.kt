@@ -40,6 +40,7 @@ class FakeShoppingListDao(private val store: FakeStore) : ShoppingListDao {
                         createdAt = list.createdAt,
                         unticked = mine.count { !it.done },
                         total = mine.size,
+                        emoji = list.emoji,
                     )
                 }
         }
@@ -55,8 +56,10 @@ class FakeShoppingListDao(private val store: FakeStore) : ShoppingListDao {
         return id
     }
 
-    override suspend fun rename(id: Long, name: String) {
-        store.lists.value = store.lists.value.map { if (it.id == id) it.copy(name = name) else it }
+    override suspend fun update(id: Long, name: String, emoji: String?) {
+        store.lists.value = store.lists.value.map {
+            if (it.id == id) it.copy(name = name, emoji = emoji) else it
+        }
     }
 
     override suspend fun deleteById(id: Long) {

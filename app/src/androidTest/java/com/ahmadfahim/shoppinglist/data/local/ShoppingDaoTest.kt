@@ -130,13 +130,34 @@ class ShoppingDaoTest {
     }
 
     @Test
-    fun rename_changesOnlyTheName() = runTest {
+    fun update_changesTheNameAndIconButNotTheCreationTime() = runTest {
         val id = listDao.insert(ShoppingList(name = "Weekly shop", createdAt = 7))
 
-        listDao.rename(id, "weekly shop")
+        listDao.update(id, "weekly shop", "\uD83D\uDED2")
 
         val list = listDao.getAll().single()
         assertEquals("weekly shop", list.name)
+        assertEquals("\uD83D\uDED2", list.emoji)
         assertEquals(7L, list.createdAt)
+    }
+
+    @Test
+    fun update_withANullIconRemovesIt() = runTest {
+        val id = listDao.insert(ShoppingList(name = "Weekly", createdAt = 1, emoji = "\uD83D\uDED2"))
+
+        listDao.update(id, "Weekly", null)
+
+        assertNull(listDao.getAll().single().emoji)
+    }
+
+    @Test
+    fun summaries_carryTheIcon() = runTest {
+        listDao.insert(ShoppingList(name = "With", createdAt = 1, emoji = "\uD83D\uDED2"))
+        listDao.insert(ShoppingList(name = "Without", createdAt = 2))
+
+        val byName = listDao.observeSummaries().first().associateBy { it.name }
+
+        assertEquals("\uD83D\uDED2", byName.getValue("With").emoji)
+        assertNull(byName.getValue("Without").emoji)
     }
 }

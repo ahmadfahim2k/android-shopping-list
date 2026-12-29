@@ -2,6 +2,7 @@ package com.ahmadfahim.shoppinglist.ui.home
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -11,11 +12,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -34,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmadfahim.shoppinglist.R
 import com.ahmadfahim.shoppinglist.data.local.ShoppingListSummary
+import com.ahmadfahim.shoppinglist.ui.common.InitialsTile
 import com.ahmadfahim.shoppinglist.ui.common.ListNameDialog
 
 // A FAB is 56dp tall with a 16dp margin. This is a little more, so the last row
@@ -140,14 +145,35 @@ fun HomeScreen(
 
 @Composable
 private fun ListRow(list: ShoppingListSummary, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = {
-            // One line only; a long name ends in "...".
-            Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        supportingContent = { Text(statusText(list)) },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+    // A column so the thin divider sits under the row as part of the same list item.
+    Column {
+        ListItem(
+            leadingContent = { InitialsTile(text = list.name) },
+            headlineContent = {
+                // One line only; a long name ends in "...".
+                Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            supportingContent = { Text(statusText(list)) },
+            trailingContent = {
+                // A pointer that the row opens something. Decorative: the row is already
+                // announced as clickable, so it needs no spoken label of its own.
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            // The padding sits inside the clickable, so the ripple covers the whole row.
+            modifier = Modifier
+                .clickable(onClick = onClick)
+                .padding(vertical = 6.dp),
+        )
+        // Hairline under every row, inset like the content.
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+    }
 }
 
 @Composable

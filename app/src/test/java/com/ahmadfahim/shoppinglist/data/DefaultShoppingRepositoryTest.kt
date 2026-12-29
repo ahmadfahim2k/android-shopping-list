@@ -85,46 +85,118 @@ class DefaultShoppingRepositoryTest {
         assertEquals(listOf("Second", "First"), listNames())
     }
 
-    // ---- renaming lists ----------------------------------------------------------
+    // ---- editing lists -----------------------------------------------------------
 
     @Test
-    fun renameList_changesTheName() = runTest {
+    fun updateList_changesTheName() = runTest {
         val id = newList("Weekly")
 
-        assertEquals(SaveListResult.Saved(id), repo.renameList(id, "  Party  "))
+        assertEquals(SaveListResult.Saved(id), repo.updateList(id, "  Party  ", null))
         assertEquals(listOf("Party"), listNames())
     }
 
     @Test
-    fun renameList_allowsChangingOnlyTheCapitals() = runTest {
+    fun updateList_allowsChangingOnlyTheCapitals() = runTest {
         val id = newList("weekly shop")
 
         // The list being renamed must not count as a duplicate of itself.
-        assertEquals(SaveListResult.Saved(id), repo.renameList(id, "Weekly Shop"))
+        assertEquals(SaveListResult.Saved(id), repo.updateList(id, "Weekly Shop", null))
         assertEquals(listOf("Weekly Shop"), listNames())
     }
 
     @Test
-    fun renameList_refusesTheNameOfAnotherList() = runTest {
+    fun updateList_refusesTheNameOfAnotherList() = runTest {
         newList("Weekly")
         val other = newList("Party")
 
-        assertEquals(SaveListResult.Duplicate, repo.renameList(other, " WEEKLY "))
+        assertEquals(SaveListResult.Duplicate, repo.updateList(other, " WEEKLY ", null))
         assertTrue("Party" in listNames())
     }
 
     @Test
-    fun renameList_refusesBlankAndTooLongNames() = runTest {
+    fun updateList_refusesBlankAndTooLongNames() = runTest {
         val id = newList("Weekly")
 
-        assertEquals(SaveListResult.Blank, repo.renameList(id, "  "))
-        assertEquals(SaveListResult.TooLong, repo.renameList(id, "x".repeat(MAX_LIST_NAME_LENGTH + 1)))
+        assertEquals(SaveListResult.Blank, repo.updateList(id, "  ", null))
+        assertEquals(SaveListResult.TooLong, repo.updateList(id, "x".repeat(MAX_LIST_NAME_LENGTH + 1), null))
         assertEquals(listOf("Weekly"), listNames())
     }
 
     @Test
-    fun renameList_reportsNotFoundForAMissingList() = runTest {
-        assertEquals(SaveListResult.NotFound, repo.renameList(999, "Anything"))
+    fun updateList_reportsNotFoundForAMissingList() = runTest {
+        assertEquals(SaveListResult.NotFound, repo.updateList(999, "Anything", null))
+    }
+
+    // ---- list icons --------------------------------------------------------------
+
+    // Written as escapes so the file does not depend on how an editor saves emoji.
+    private val cart = "\uD83D\uDED2" // shopping cart, stored as two Chars
+    private val party = "\uD83C\uDF89" // party popper
+
+    private suspend fun iconOf(listId: Long): String? =
+        repo.observeLists().first().first { it.id == listId }.emoji
+
+    @Test
+    fun createList_savesTheIcon() = runTest {
+        val id = (repo.createList("Weekly", cart) as SaveListResult.Saved).listId
+
+        assertEquals(cart, iconOf(id))
+    }
+
+    @Test
+    fun createList_withoutAnIcon_hasNone() = runTest {
+        val id = newList("Weekly")
+
+        assertNull(iconOf(id))
+    }
+
+    @Test
+    fun createList_aBlankIconMeansNoIcon() = runTest {
+        val id = (repo.createList("Weekly", "   ") as SaveListResult.Saved).listId
+
+        assertNull(iconOf(id))
+    }
+
+    @Test
+    fun createList_keepsOnlyTheFirstCharacterOfTheIcon() = runTest {
+        val id = (repo.createList("Weekly", " $cart$party ") as SaveListResult.Saved).listId
+
+        assertEquals(cart, iconOf(id))
+    }
+
+    @Test
+    fun createList_aRefusedNameSavesNoIcon() = runTest {
+        assertEquals(SaveListResult.Blank, repo.createList("  ", cart))
+
+        assertEquals(emptyList<String>(), listNames())
+    }
+
+    @Test
+    fun updateList_changesTheNameAndTheIconTogether() = runTest {
+        val id = newList("Weekly")
+
+        assertEquals(SaveListResult.Saved(id), repo.updateList(id, "Party", party))
+
+        assertEquals(listOf("Party"), listNames())
+        assertEquals(party, iconOf(id))
+    }
+
+    @Test
+    fun updateList_withNoIconRemovesTheIcon() = runTest {
+        val id = (repo.createList("Weekly", cart) as SaveListResult.Saved).listId
+
+        repo.updateList(id, "Weekly", null)
+
+        assertNull(iconOf(id))
+    }
+
+    @Test
+    fun updateList_aRefusedNameLeavesTheIconAlone() = runTest {
+        val id = (repo.createList("Weekly", cart) as SaveListResult.Saved).listId
+
+        assertEquals(SaveListResult.Blank, repo.updateList(id, "  ", party))
+
+        assertEquals(cart, iconOf(id))
     }
 
     // ---- deleting lists ----------------------------------------------------------

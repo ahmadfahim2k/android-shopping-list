@@ -30,6 +30,7 @@ interface ShoppingListDao {
         SELECT l.id AS id,
                l.name AS name,
                l.createdAt AS createdAt,
+               l.emoji AS emoji,
                COALESCE(SUM(CASE WHEN i.done = 0 THEN 1 ELSE 0 END), 0) AS unticked,
                COUNT(i.id) AS total
         FROM shopping_lists AS l
@@ -52,8 +53,9 @@ interface ShoppingListDao {
     @Insert
     suspend fun insert(list: ShoppingList): Long
 
-    @Query("UPDATE shopping_lists SET name = :name WHERE id = :id")
-    suspend fun rename(id: Long, name: String)
+    /** Changes a list's name and icon together. Pass emoji = null to remove the icon. */
+    @Query("UPDATE shopping_lists SET name = :name, emoji = :emoji WHERE id = :id")
+    suspend fun update(id: Long, name: String, emoji: String?)
 
     /** Deleting a list also deletes its items (foreign key with CASCADE). */
     @Query("DELETE FROM shopping_lists WHERE id = :id")

@@ -52,21 +52,24 @@ class DefaultShoppingRepository(
 
     // ---- Lists -------------------------------------------------------------------
 
-    override suspend fun createList(name: String): SaveListResult = writeLock.withLock {
-        val clean = name.trim()
-        validateListName(clean, excludeListId = null)?.let { return@withLock it }
-        val id = listDao.insert(ShoppingList(name = clean, createdAt = clock.millis()))
-        SaveListResult.Saved(id)
-    }
+    override suspend fun createList(name: String, emoji: String?): SaveListResult =
+        writeLock.withLock {
+            val clean = name.trim()
+            validateListName(clean, excludeListId = null)?.let { return@withLock it }
+            val id = listDao.insert(
+                ShoppingList(name = clean, createdAt = clock.millis(), emoji = normalizeIcon(emoji)),
+            )
+            SaveListResult.Saved(id)
+        }
 
-    override suspend fun renameList(listId: Long, name: String): SaveListResult =
+    override suspend fun updateList(listId: Long, name: String, emoji: String?): SaveListResult =
         writeLock.withLock {
             val clean = name.trim()
             if (listDao.getAll().none { it.id == listId }) return@withLock SaveListResult.NotFound
             // The list being renamed is excluded from the duplicate check. Otherwise
             // changing only the capitals ("weekly" -> "Weekly") would clash with itself.
             validateListName(clean, excludeListId = listId)?.let { return@withLock it }
-            listDao.rename(listId, clean)
+            listDao.update(listId, clean, normalizeIcon(emoji))
             SaveListResult.Saved(listId)
         }
 

@@ -159,19 +159,20 @@ class ListScreenTest {
     }
 
     @Test
-    fun unticked_areNumberedFromOne_andTickedItemsAreNot() {
+    fun everyItem_showsItsFirstTwoLettersInATile_butTalkBackDoesNotReadThem() {
         show(
             content(
-                unticked = listOf(item(1, "Cheddar"), item(2, "Milk"), item(3, "Eggs")),
-                done = listOf(item(4, "Bread", done = true)),
+                unticked = listOf(item(1, "cocoa snaps")),
+                done = listOf(item(2, "granola", done = true)),
             ),
         )
 
-        composeRule.onNodeWithText("1.").assertIsDisplayed()
-        composeRule.onNodeWithText("2.").assertIsDisplayed()
-        composeRule.onNodeWithText("3.").assertIsDisplayed()
-        // The ticked item gets a check mark, not a number.
-        composeRule.onNodeWithText("4.").assertDoesNotExist()
+        // The tile is hidden from the merged tree, which is what TalkBack reads...
+        composeRule.onNodeWithText("CO").assertDoesNotExist()
+        composeRule.onNodeWithText("GR").assertDoesNotExist()
+        // ...but it is drawn, on ticked and unticked rows alike.
+        composeRule.onNodeWithText("CO", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("GR", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

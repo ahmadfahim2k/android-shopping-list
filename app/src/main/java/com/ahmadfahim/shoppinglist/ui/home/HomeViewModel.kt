@@ -59,11 +59,11 @@ class HomeViewModel(private val repository: ShoppingRepository) : ViewModel() {
         dialog.update { it?.copy(error = null) }
     }
 
-    fun onCreateConfirmed(name: String) {
+    fun onCreateConfirmed(name: String, emoji: String? = null) {
         viewModelScope.launch {
             // All the rules (blank, too long, duplicate) live in the repository.
             // Here we only decide what to show for each answer.
-            when (val result = repository.createList(name)) {
+            when (val result = repository.createList(name, emoji)) {
                 is SaveListResult.Saved -> {
                     dialog.value = null
                     openListId.value = result.listId

@@ -90,6 +90,15 @@ class HomeScreenTest {
     }
 
     @Test
+    fun eachRow_showsATileWithTheFirstTwoLetters_butTalkBackDoesNotReadIt() {
+        show(HomeUiState(isLoading = false, lists = listOf(summary(1, "weekly shop", 5, 7))))
+
+        composeRule.onNodeWithText("WE", useUnmergedTree = true).assertIsDisplayed()
+        // Hidden from the merged tree, which is what TalkBack reads.
+        composeRule.onNodeWithText("WE").assertDoesNotExist()
+    }
+
+    @Test
     fun tappingARow_opensThatList() {
         var opened: Long? = null
         show(

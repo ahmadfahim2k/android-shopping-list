@@ -5,7 +5,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,14 +18,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
@@ -74,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmadfahim.shoppinglist.R
+import com.ahmadfahim.shoppinglist.ui.common.InitialsTile
 import com.ahmadfahim.shoppinglist.data.local.ShoppingItem
 import com.ahmadfahim.shoppinglist.ui.common.ListNameDialog
 
@@ -208,11 +206,9 @@ fun ListScreen(
                             bottom = if (content.panel == null) FabClearance else 8.dp,
                         ),
                     ) {
-                        itemsIndexed(content.unticked, key = { _, item -> item.id }) { index, item ->
+                        items(content.unticked, key = { it.id }) { item ->
                             ItemRow(
                                 item = item,
-                                // Unticked items are numbered 1, 2, 3 ... from the top.
-                                number = index + 1,
                                 onClick = { onItemClick(item) },
                                 onLongClick = { onItemLongClick(item) },
                                 onDelete = { onItemDeleteClick(item) },
@@ -226,7 +222,6 @@ fun ListScreen(
                             items(content.done, key = { it.id }) { item ->
                                 ItemRow(
                                     item = item,
-                                    number = null,
                                     onClick = { onItemClick(item) },
                                     onLongClick = { onItemLongClick(item) },
                                     onDelete = { onItemDeleteClick(item) },
@@ -461,85 +456,74 @@ private fun ListMenu(onRename: () -> Unit, onDelete: () -> Unit) {
 @Composable
 private fun ItemRow(
     item: ShoppingItem,
-    // The item's place in the unticked list (1, 2, 3 ...), or null for a ticked item.
-    number: Int?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The tickable part. The bin is outside it, so tapping the bin never ticks the item.
+    // A column so the thin divider can sit under the row, as part of the same list item.
+    Column {
         Row(
-            modifier = Modifier
-                .weight(1f)
-                // At least 48dp tall, the minimum comfortable touch target.
-                .defaultMinSize(minHeight = 48.dp)
-                .combinedClickable(
-                    role = Role.Checkbox,
-                    onClick = onClick,
-                    // TalkBack announces this as the action for "double tap and hold".
-                    onLongClickLabel = stringResource(R.string.item_edit_action),
-                    onLongClick = onLongClick,
-                )
-                // Tells TalkBack whether the checkbox is ticked ("Milk, checkbox, not checked").
-                .semantics { toggleableState = ToggleableState(item.done) }
-                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Leading marker: the item's number while unticked, a check mark once ticked.
-            // Both sit in a box of the same minimum width so the text lines up on every row.
-            // The state is still spoken as "checkbox, checked / not checked" by the row's
-            // semantics above, so the check mark itself needs no description.
-            Box(modifier = Modifier.widthIn(min = 28.dp), contentAlignment = Alignment.CenterStart) {
-                if (number != null) {
-                    Text(
-                        text = stringResource(R.string.item_number, number),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // The tickable part. The bin is outside it, so tapping the bin never ticks the item.
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    // At least 48dp tall, the minimum comfortable touch target.
+                    .defaultMinSize(minHeight = 48.dp)
+                    .combinedClickable(
+                        role = Role.Checkbox,
+                        onClick = onClick,
+                        // TalkBack announces this as the action for "double tap and hold".
+                        onLongClickLabel = stringResource(R.string.item_edit_action),
+                        onLongClick = onLongClick,
                     )
-                } else {
-                    Icon(
-                        Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = item.text,
-                // No maxLines: long item text wraps onto more lines.
-                style = MaterialTheme.typography.bodyLarge,
-                textDecoration = if (item.done) TextDecoration.LineThrough else null,
-                // Ticked text uses the theme's secondary text colour instead of a 60% fade:
-                // the fade measured 4.42:1 in Accessibility Scanner, just under WCAG AA (4.5:1).
-                color = if (item.done) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (item.done) {
-            // Only ticked items have a bin: unticked rows stay clean. To delete an unticked
-            // item you tick it first. IconButton is 48dp square, and the spoken label names
-            // the item so TalkBack users know which bin they are on. The quieter tint keeps
-            // the icon from competing with the item text.
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.item_delete_description, item.text),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Tells TalkBack whether the checkbox is ticked ("Milk, checkbox, not checked").
+                    .semantics { toggleableState = ToggleableState(item.done) }
+                    // 12dp above and below gives each row room to breathe (the tile is 40dp tall).
+                    .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                InitialsTile(text = item.text, done = item.done)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = item.text,
+                    // No maxLines: long item text wraps onto more lines.
+                    style = MaterialTheme.typography.bodyLarge,
+                    textDecoration = if (item.done) TextDecoration.LineThrough else null,
+                    // Ticked text uses the theme's secondary text colour instead of a 60% fade:
+                    // the fade measured 4.42:1 in Accessibility Scanner, just under WCAG AA (4.5:1).
+                    color = if (item.done) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.weight(1f),
                 )
             }
-        } else {
-            // Keeps the same right-hand margin that the bin gives ticked rows.
-            Spacer(Modifier.width(16.dp))
+            if (item.done) {
+                // Only ticked items have a bin: unticked rows stay clean. To delete an unticked
+                // item you tick it first. IconButton is 48dp square, and the spoken label names
+                // the item so TalkBack users know which bin they are on. The quieter tint keeps
+                // the icon from competing with the item text.
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.item_delete_description, item.text),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                // Keeps the same right-hand margin that the bin gives ticked rows.
+                Spacer(Modifier.width(16.dp))
+            }
         }
+        // Hairline between items, inset like the content so it does not touch the screen edges.
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
     }
 }
 

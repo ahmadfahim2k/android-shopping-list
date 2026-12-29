@@ -193,11 +193,11 @@ class ListViewModel(
         }
     }
 
-    fun onRenameConfirmed(name: String) {
+    fun onRenameConfirmed(name: String, emoji: String? = null) {
         viewModelScope.launch {
             // The repository checks blank / too long / duplicate, and ignores this list itself
             // when looking for duplicates, so changing only the capitals is allowed.
-            when (repository.renameList(listId, name)) {
+            when (repository.updateList(listId, name, emoji)) {
                 is SaveListResult.Saved, SaveListResult.NotFound -> onDialogDismissed()
                 SaveListResult.Blank -> showRenameError(NameError.Blank)
                 SaveListResult.TooLong -> showRenameError(NameError.TooLong)

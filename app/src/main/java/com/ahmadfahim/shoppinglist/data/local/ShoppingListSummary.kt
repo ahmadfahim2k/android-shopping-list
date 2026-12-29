@@ -19,4 +19,6 @@ data class ShoppingListSummary(
     val createdAt: Long,
     val unticked: Int,
     val total: Int,
+    /** The list's optional icon, or null (see [ShoppingList.emoji]). */
+    val emoji: String? = null,
 )

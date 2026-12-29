@@ -38,8 +38,17 @@ interface ShoppingRepository {
      */
     fun observeItems(listId: Long): Flow<List<ShoppingItem>>
 
-    suspend fun createList(name: String): SaveListResult
-    suspend fun renameList(listId: Long, name: String): SaveListResult
+    /**
+     * Creates a list. [emoji] is an optional icon: it is trimmed and cut down to one visible
+     * character (see [normalizeIcon]), and blank means none.
+     */
+    suspend fun createList(name: String, emoji: String? = null): SaveListResult
+
+    /**
+     * Changes a list's name and icon together, with the same rules as [createList]. Passing
+     * `emoji = null` removes the icon, so callers pass the icon they want the list to END UP with.
+     */
+    suspend fun updateList(listId: Long, name: String, emoji: String?): SaveListResult
 
     /** Deletes the list and, through the database, all of its items. */
     suspend fun deleteList(listId: Long)
@@ -56,14 +65,14 @@ interface ShoppingRepository {
     suspend fun clearDone(listId: Long)
 }
 
-/** Outcome of creating or renaming a list. */
+/** Outcome of creating or editing a list. */
 sealed interface SaveListResult {
     data class Saved(val listId: Long) : SaveListResult
     data object Blank : SaveListResult
     data object TooLong : SaveListResult
     data object Duplicate : SaveListResult
 
-    /** Only for renaming: the list no longer exists. */
+    /** Only for editing: the list no longer exists. */
     data object NotFound : SaveListResult
 }
 
