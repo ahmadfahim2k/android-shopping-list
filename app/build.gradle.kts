@@ -1,8 +1,20 @@
+import java.io.StringReader
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+}
+
+// Release signing details live in a local file that is NOT in Git (see keystore.properties.example).
+// Read through `providers` so Gradle's configuration cache notices when the file changes.
+// Without the file (for example on GitHub Actions) the build still works; the release build
+// is then simply left unsigned.
+val keystoreProps = Properties().apply {
+    val contents = providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties")).asText
+    if (contents.isPresent) load(StringReader(contents.get()))
 }
 
 android {
@@ -25,11 +37,27 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (!keystoreProps.isEmpty) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // R8: removes unused code and resources and shortens names, which makes the APK
+            // smaller. The whole app is optimized (no packageScope), so it must be tested as
+            // a release build: Room and Navigation use reflection-like lookups.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            }
+            if (!keystoreProps.isEmpty) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }
