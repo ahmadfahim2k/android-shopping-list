@@ -36,6 +36,8 @@ List names must be unique and up to 50 characters. The app follows your phone's 
 
 The code has two layers: a data layer (Room database and a repository that holds the app's rules) and a UI layer (a ViewModel per screen feeding Compose screens). Exact library versions are in `gradle/libs.versions.toml`.
 
+The release build, with code and resource shrinking turned on, is about 1.4 MB.
+
 ## Tests
 
 | Kind | Count | Runs |
