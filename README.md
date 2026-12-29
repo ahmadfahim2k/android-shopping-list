@@ -21,6 +21,10 @@ It is deliberately small, so that every part of it is something I can explain.
 
 List names must be unique and up to 50 characters. The app follows your phone's light or dark setting.
 
+## Download
+
+The signed APK (about 1.4 MB) is on the [Releases page](https://github.com/ahmadfahim2k/android-shopping-list/releases/latest). Open it on an Android 8.0 or newer phone and allow installs from the app you opened it with. It is not from the Play Store, so Play Protect may ask you to confirm.
+
 ## Technologies used
 
 | Area | Choice |
