@@ -6,9 +6,10 @@ I built it as a portfolio project to learn native Android development properly (
 
 **Status:** version 1.0, in development. It is not published on Google Play.
 
-| Home | A list | Add panel | Dark mode |
-|------|--------|-----------|-----------|
-| ![Home screen](docs/screenshots/home.png) | ![A list with a done section](docs/screenshots/list.png) | ![The add panel above the keyboard](docs/screenshots/add-panel.png) | ![A list in dark mode](docs/screenshots/list-dark.png) |
+| | Home | A list | Adding an item |
+|---|------|--------|----------------|
+| Light | ![Home screen with five lists, some with icons](docs/screenshots/home.jpg) | ![A list with a Done section](docs/screenshots/list.jpg) | ![The add panel above the keyboard](docs/screenshots/add-panel.jpg) |
+| Dark | ![Home screen in dark mode](docs/screenshots/home-dark.jpg) | ![A list in dark mode](docs/screenshots/list-dark.jpg) | ![The add panel in dark mode](docs/screenshots/add-panel-dark.jpg) |
 
 ## What it does
 
@@ -104,7 +105,7 @@ This is a manual check on one device, not a full accessibility audit, and I am n
 You need Android Studio and a phone or emulator running Android 8.0 or newer.
 
 ```
-git clone https://github.com/<your-username>/android-shopping-list.git
+git clone https://github.com/ahmadfahim2k/android-shopping-list.git
 ```
 
 Open the folder in Android Studio, let Gradle sync, and run the `app` configuration.
@@ -150,4 +151,4 @@ Other known limits:
 
 ## Licence
 
-<!-- TODO: choose a licence (for example MIT) and add a LICENSE file, or remove this section. -->
+MIT. See the [LICENSE](LICENSE) file.
