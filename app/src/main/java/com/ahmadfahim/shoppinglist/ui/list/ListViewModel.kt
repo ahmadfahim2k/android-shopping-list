@@ -58,6 +58,8 @@ sealed interface ListUiState {
         /** True after an add, so the screen scrolls up to show the new item. Cleared once handled. */
         val scrollToTop: Boolean = false,
         val dialog: ListDialog? = null,
+        /** The list's optional icon, or null. Shown pre-filled in the edit box. */
+        val listEmoji: String? = null,
     ) : ListUiState
 }
 
@@ -100,6 +102,7 @@ class ListViewModel(
                 inputResetKey = localState.inputResetKey,
                 scrollToTop = localState.scrollToTop,
                 dialog = localState.dialog,
+                listEmoji = list.emoji,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListUiState.Loading)

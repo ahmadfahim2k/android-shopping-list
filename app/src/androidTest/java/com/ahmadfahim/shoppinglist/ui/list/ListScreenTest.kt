@@ -3,11 +3,16 @@ package com.ahmadfahim.shoppinglist.ui.list
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -42,6 +47,7 @@ class ListScreenTest {
         panel: ItemPanel? = null,
         message: PanelMessage? = null,
         dialog: ListDialog? = null,
+        listEmoji: String? = null,
     ) = ListUiState.Content(
         listName = listName,
         unticked = unticked,
@@ -49,6 +55,7 @@ class ListScreenTest {
         panel = panel,
         message = message,
         dialog = dialog,
+        listEmoji = listEmoji,
     )
 
     private fun show(
@@ -76,7 +83,7 @@ class ListScreenTest {
                     onItemDeleteClick = onItemDeleteClick,
                     onClearDoneClick = onClearDoneClick,
                     onRenameTextChange = {},
-                    onRenameConfirm = {},
+                    onRenameConfirm = { _, _ -> },
                     onDeleteListConfirm = {},
                     onDeleteItemConfirm = {},
                     onClearDoneConfirm = {},
@@ -271,13 +278,39 @@ class ListScreenTest {
     // ---- the menu and the questions ----------------------------------------------
 
     @Test
-    fun threeDotMenu_offersRenameAndDelete() {
+    fun threeDotMenu_offersEditAndDelete() {
         show(content())
 
         composeRule.onNodeWithContentDescription("More options").performClick()
 
-        composeRule.onNodeWithText("Rename list").assertIsDisplayed()
+        composeRule.onNodeWithText("Edit list").assertIsDisplayed()
         composeRule.onNodeWithText("Delete list").assertIsDisplayed()
+    }
+
+    @Test
+    fun editBox_highlightsTheListsCurrentIcon() {
+        // A shopping cart emoji, written as an escape so the file does not depend on its encoding.
+        val cart = "\uD83D\uDED2"
+        show(content(listEmoji = cart, dialog = ListDialog.Rename()))
+
+        composeRule.onNode(hasText(cart) and isSelectable()).assertIsSelected()
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
+    }
+
+    @Test
+    fun editBox_withNoIcon_hasNothingSelected() {
+        show(content(listEmoji = null, dialog = ListDialog.Rename()))
+
+        composeRule.onAllNodes(isSelectable() and isSelected()).assertCountEquals(0)
+    }
+
+    @Test
+    fun editBox_showsAnIconThatIsNotAPreset_soItCanBeCleared() {
+        // A tent emoji: not one of the presets.
+        val tent = "\u26FA"
+        show(content(listEmoji = tent, dialog = ListDialog.Rename()))
+
+        composeRule.onNode(hasText(tent) and isSelectable()).assertIsSelected()
     }
 
     @Test

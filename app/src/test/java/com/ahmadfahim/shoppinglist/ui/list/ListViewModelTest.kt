@@ -415,6 +415,42 @@ class ListViewModelTest {
         assertNull(viewModel.content().dialog)
     }
 
+    // A shopping cart emoji, written as an escape so the file does not depend on its encoding.
+    private val cart = "\uD83D\uDED2"
+
+    @Test
+    fun theContentCarriesTheListsIcon() = runTest {
+        val listId = (repo.createList("Weekly", cart) as SaveListResult.Saved).listId
+        val viewModel = newViewModel(listId)
+
+        assertEquals(cart, viewModel.content().listEmoji)
+    }
+
+    @Test
+    fun editing_canSetAnIcon_alongsideTheName() = runTest {
+        val listId = createList("Weekly")
+        val viewModel = newViewModel(listId)
+        viewModel.onRenameClicked()
+
+        viewModel.onRenameConfirmed("Weekly", cart)
+        advanceUntilIdle()
+
+        assertEquals(cart, viewModel.content().listEmoji)
+        assertNull(viewModel.content().dialog)
+    }
+
+    @Test
+    fun editing_withNoIcon_removesTheIcon() = runTest {
+        val listId = (repo.createList("Weekly", cart) as SaveListResult.Saved).listId
+        val viewModel = newViewModel(listId)
+        viewModel.onRenameClicked()
+
+        viewModel.onRenameConfirmed("Weekly", null)
+        advanceUntilIdle()
+
+        assertNull(viewModel.content().listEmoji)
+    }
+
     @Test
     fun renaming_onlyTheCapitals_isAllowed() = runTest {
         val listId = createList("weekly shop")

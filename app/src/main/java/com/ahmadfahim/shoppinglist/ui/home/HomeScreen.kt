@@ -76,7 +76,7 @@ fun HomeScreen(
     onAddClick: () -> Unit,
     onListClick: (Long) -> Unit,
     onNameChange: () -> Unit,
-    onCreateConfirm: (String) -> Unit,
+    onCreateConfirm: (String, String?) -> Unit,
     onDialogDismiss: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -148,7 +148,7 @@ private fun ListRow(list: ShoppingListSummary, onClick: () -> Unit) {
     // A column so the thin divider sits under the row as part of the same list item.
     Column {
         ListItem(
-            leadingContent = { InitialsTile(text = list.name) },
+            leadingContent = { InitialsTile(text = list.name, emoji = list.emoji) },
             headlineContent = {
                 // One line only; a long name ends in "...".
                 Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis)

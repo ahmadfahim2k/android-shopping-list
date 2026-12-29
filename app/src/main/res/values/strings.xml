@@ -8,9 +8,10 @@
     <string name="home_all_done">All done</string>
     <string name="home_no_items">No items</string>
 
-    <!-- Name box (used for creating a list now, and renaming in a later step) -->
+    <!-- Name box: used both to create a list and to edit one (name and icon) -->
     <string name="name_dialog_new_title">New list</string>
     <string name="name_dialog_label">List name</string>
+    <string name="name_dialog_icon_label">Icon (optional)</string>
     <string name="name_dialog_create">Create</string>
     <string name="name_dialog_cancel">Cancel</string>
     <string name="name_error_blank">Please enter a name</string>
@@ -20,7 +21,7 @@
     <!-- List screen -->
     <string name="list_back">Back</string>
     <string name="list_more_options">More options</string>
-    <string name="list_menu_rename">Rename list</string>
+    <string name="list_menu_edit">Edit list</string>
     <string name="list_menu_delete">Delete list</string>
     <string name="list_add_item">Add item</string>
     <string name="list_empty">Tap + to add your first item</string>
@@ -38,9 +39,9 @@
     <string name="panel_moved_back">Already on your list, moved back</string>
     <string name="item_edit_action">Edit</string>
 
-    <!-- Rename, delete and clear -->
-    <string name="rename_dialog_title">Rename list</string>
-    <string name="rename_dialog_confirm">Rename</string>
+    <!-- Edit list, delete and clear -->
+    <string name="edit_list_dialog_title">Edit list</string>
+    <string name="edit_list_dialog_confirm">Save</string>
     <string name="delete_list_title">Delete list?</string>
     <string name="delete_list_message_empty">Delete \'%1$s\'?</string>
     <plurals name="delete_list_message">

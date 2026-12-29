@@ -37,14 +37,15 @@ fun initialsFor(text: String): String {
 
 /**
  * A small rounded tile with the first two characters of [text], in capitals, so a long list
- * can be scanned by eye. With [done] set it gets a quieter grey tile.
+ * can be scanned by eye. With [done] set it gets a quieter grey tile. If an [emoji] is given,
+ * the tile shows that instead of letters (used for lists that have an icon).
  *
  * It is decoration: `clearAndSetSemantics {}` hides it from TalkBack, which would otherwise
  * read "MI, Milk". The row it sits in already says what the row is. The tile grows with large
  * text instead of clipping, so it only has a minimum size.
  */
 @Composable
-fun InitialsTile(text: String, done: Boolean = false) {
+fun InitialsTile(text: String, done: Boolean = false, emoji: String? = null) {
     val background = if (done) {
         MaterialTheme.colorScheme.surfaceVariant
     } else {
@@ -64,9 +65,10 @@ fun InitialsTile(text: String, done: Boolean = false) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = initialsFor(text),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
+            text = emoji ?: initialsFor(text),
+            // An emoji is bigger than the letters, which are small bold labels.
+            style = if (emoji != null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
+            fontWeight = if (emoji != null) FontWeight.Normal else FontWeight.SemiBold,
             color = foreground,
             maxLines = 1,
         )

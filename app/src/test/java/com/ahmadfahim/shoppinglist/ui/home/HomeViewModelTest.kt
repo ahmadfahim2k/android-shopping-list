@@ -208,6 +208,18 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun createdWithAnIcon_theListKeepsIt() = runTest {
+        val viewModel = newViewModel()
+        viewModel.onAddClicked()
+
+        // A shopping cart emoji, written as an escape so the file does not depend on its encoding.
+        viewModel.onCreateConfirmed("Weekly shop", "\uD83D\uDED2")
+        advanceUntilIdle()
+
+        assertEquals("\uD83D\uDED2", viewModel.uiState.value.lists.single().emoji)
+    }
+
+    @Test
     fun onceTheScreenHasOpenedTheList_theRequestIsCleared() = runTest {
         val viewModel = newViewModel()
         viewModel.onAddClicked()

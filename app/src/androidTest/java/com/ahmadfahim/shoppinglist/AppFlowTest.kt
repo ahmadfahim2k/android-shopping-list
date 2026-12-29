@@ -6,7 +6,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -68,7 +68,8 @@ class AppFlowTest {
 
         // Create a list. The new list opens straight away.
         composeRule.onNodeWithContentDescription("New list").performClick()
-        composeRule.onNode(hasSetTextAction()).performTextInput("Weekly shop")
+        // The box now has two fields (name and icon), so pick the name field by its label.
+        composeRule.onNodeWithText("List name").performTextInput("Weekly shop")
         composeRule.onNodeWithText("Create").performClick()
         waitForText("Tap + to add your first item")
 

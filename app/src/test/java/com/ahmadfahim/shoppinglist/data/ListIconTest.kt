@@ -55,4 +55,17 @@ class ListIconTest {
         assertEquals(flag, normalizeIcon("$flag$cart"))
         assertEquals(family, normalizeIcon("${family}a"))
     }
+
+    // ---- the ready-made icons ---------------------------------------------------
+
+    @Test
+    fun everySuggestedIcon_isExactlyOneSymbol() {
+        // normalizeIcon keeps one symbol, so an icon that survives it unchanged is only one.
+        SUGGESTED_ICONS.forEach { assertEquals(it, normalizeIcon(it)) }
+    }
+
+    @Test
+    fun suggestedIcons_haveNoDuplicates() {
+        assertEquals(SUGGESTED_ICONS.size, SUGGESTED_ICONS.toSet().size)
+    }
 }

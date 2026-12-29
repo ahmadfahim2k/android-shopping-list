@@ -129,7 +129,7 @@ fun ListScreen(
     onItemDeleteClick: (ShoppingItem) -> Unit,
     onClearDoneClick: () -> Unit,
     onRenameTextChange: () -> Unit,
-    onRenameConfirm: (String) -> Unit,
+    onRenameConfirm: (String, String?) -> Unit,
     onDeleteListConfirm: () -> Unit,
     onDeleteItemConfirm: () -> Unit,
     onClearDoneConfirm: () -> Unit,
@@ -263,7 +263,7 @@ fun ListScreen(
 private fun ListDialogs(
     content: ListUiState.Content,
     onRenameTextChange: () -> Unit,
-    onRenameConfirm: (String) -> Unit,
+    onRenameConfirm: (String, String?) -> Unit,
     onDeleteListConfirm: () -> Unit,
     onDeleteItemConfirm: () -> Unit,
     onClearDoneConfirm: () -> Unit,
@@ -273,10 +273,11 @@ private fun ListDialogs(
         null -> Unit
 
         is ListDialog.Rename -> ListNameDialog(
-            title = stringResource(R.string.rename_dialog_title),
-            confirmLabel = stringResource(R.string.rename_dialog_confirm),
+            title = stringResource(R.string.edit_list_dialog_title),
+            confirmLabel = stringResource(R.string.edit_list_dialog_confirm),
             // Pre-filled with the current name.
             initialName = content.listName,
+            initialEmoji = content.listEmoji,
             error = dialog.error,
             onNameChange = onRenameTextChange,
             onConfirm = onRenameConfirm,
@@ -427,7 +428,7 @@ private fun ItemPanelBar(
     }
 }
 
-/** The three-dot menu: rename or delete the list. */
+/** The three-dot menu: edit (name and icon) or delete the list. */
 @Composable
 private fun ListMenu(onRename: () -> Unit, onDelete: () -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -436,7 +437,7 @@ private fun ListMenu(onRename: () -> Unit, onDelete: () -> Unit) {
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.list_menu_rename)) },
+            text = { Text(stringResource(R.string.list_menu_edit)) },
             onClick = {
                 expanded = false
                 onRename()
@@ -529,23 +530,21 @@ private fun ItemRow(
 
 @Composable
 private fun DoneHeader(count: Int, onClearDone: () -> Unit) {
-    Column {
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.list_done_label, count),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // Lets TalkBack users jump straight to this section.
-                modifier = Modifier.semantics { heading() },
-            )
-            TextButton(onClick = onClearDone) {
-                Text(stringResource(R.string.list_clear_done))
-            }
+    // No line above it: every item row already ends with its own hairline.
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.list_done_label, count),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Lets TalkBack users jump straight to this section.
+            modifier = Modifier.semantics { heading() },
+        )
+        TextButton(onClick = onClearDone) {
+            Text(stringResource(R.string.list_clear_done))
         }
     }
 }

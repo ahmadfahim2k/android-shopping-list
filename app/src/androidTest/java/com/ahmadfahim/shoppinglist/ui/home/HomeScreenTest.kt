@@ -2,11 +2,16 @@ package com.ahmadfahim.shoppinglist.ui.home
 
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.height
 import com.ahmadfahim.shoppinglist.data.local.ShoppingListSummary
 import com.ahmadfahim.shoppinglist.ui.common.NameError
@@ -27,13 +32,17 @@ class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun summary(id: Long, name: String, unticked: Int, total: Int) =
-        ShoppingListSummary(id = id, name = name, createdAt = id, unticked = unticked, total = total)
+    // A shopping cart emoji, written as an escape so the file does not depend on its encoding.
+    private val cart = "\uD83D\uDED2"
+
+    private fun summary(id: Long, name: String, unticked: Int, total: Int, emoji: String? = null) =
+        ShoppingListSummary(id = id, name = name, createdAt = id, unticked = unticked, total = total, emoji = emoji)
 
     private fun show(
         state: HomeUiState,
         onAddClick: () -> Unit = {},
         onListClick: (Long) -> Unit = {},
+        onCreateConfirm: (String, String?) -> Unit = { _, _ -> },
     ) {
         composeRule.setContent {
             ShoppingListTheme {
@@ -42,7 +51,7 @@ class HomeScreenTest {
                     onAddClick = onAddClick,
                     onListClick = onListClick,
                     onNameChange = {},
-                    onCreateConfirm = {},
+                    onCreateConfirm = onCreateConfirm,
                     onDialogDismiss = {},
                 )
             }
@@ -96,6 +105,14 @@ class HomeScreenTest {
         composeRule.onNodeWithText("WE", useUnmergedTree = true).assertIsDisplayed()
         // Hidden from the merged tree, which is what TalkBack reads.
         composeRule.onNodeWithText("WE").assertDoesNotExist()
+    }
+
+    @Test
+    fun aListWithAnIcon_showsItInTheTile_insteadOfLetters() {
+        show(HomeUiState(isLoading = false, lists = listOf(summary(1, "weekly shop", 5, 7, emoji = cart))))
+
+        composeRule.onNodeWithText(cart, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("WE", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -156,6 +173,62 @@ class HomeScreenTest {
         )
 
         composeRule.onNodeWithText("You already have a list with that name").assertIsDisplayed()
+    }
+
+    @Test
+    fun createBox_passesTheNameAndTheIconTogether() {
+        var savedName: String? = null
+        var savedIcon: String? = "not called"
+        show(
+            HomeUiState(isLoading = false, dialog = NameDialogState()),
+            onCreateConfirm = { name, icon ->
+                savedName = name
+                savedIcon = icon
+            },
+        )
+
+        composeRule.onNodeWithText("List name").performTextInput("Weekly shop")
+        composeRule.onNode(hasText(cart) and isSelectable()).performClick()
+        composeRule.onNodeWithText("Create").performClick()
+
+        assertEquals("Weekly shop", savedName)
+        assertEquals(cart, savedIcon)
+    }
+
+    @Test
+    fun createBox_tappingASuggestedIcon_passesItOn_andTappingAgainClearsIt() {
+        var savedIcon: String? = "not called"
+        show(
+            HomeUiState(isLoading = false, dialog = NameDialogState()),
+            onCreateConfirm = { _, icon -> savedIcon = icon },
+        )
+
+        val suggestedCart = hasText(cart) and isSelectable()
+        composeRule.onNodeWithText("List name").performTextInput("Weekly shop")
+        composeRule.onNode(suggestedCart).performClick()
+        composeRule.onNode(suggestedCart).assertIsSelected()
+        composeRule.onNodeWithText("Create").performClick()
+        assertEquals(cart, savedIcon)
+
+        // Tap the chosen one again: no icon.
+        composeRule.onNode(suggestedCart).performClick()
+        composeRule.onNode(suggestedCart).assertIsNotSelected()
+        composeRule.onNodeWithText("Create").performClick()
+        assertEquals(null, savedIcon)
+    }
+
+    @Test
+    fun createBox_leftWithoutAnIcon_passesNull() {
+        var savedIcon: String? = "not called"
+        show(
+            HomeUiState(isLoading = false, dialog = NameDialogState()),
+            onCreateConfirm = { _, icon -> savedIcon = icon },
+        )
+
+        composeRule.onNodeWithText("List name").performTextInput("Weekly shop")
+        composeRule.onNodeWithText("Create").performClick()
+
+        assertEquals(null, savedIcon)
     }
 
     @Test
